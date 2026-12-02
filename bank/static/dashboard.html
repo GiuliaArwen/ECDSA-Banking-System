@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ECDSA Bank -- Live Ledger</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #171a23; --text: #e6e8ee; --muted: #8b93a7;
+    --accepted: #19c37d; --rejected: #e5484d; --border: #2a2e3a;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f6f7fb; --panel:#ffffff; --text:#1a1d27; --muted:#5b6476; --border:#e2e5ec; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, system-ui, sans-serif;
+    background: var(--bg); color: var(--text); padding: 24px;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; }
+  .status-accepted { color: var(--accepted); font-weight: 600; }
+  .status-rejected { color: var(--rejected); font-weight: 600; }
+  .reason { color: var(--muted); font-size: 12px; }
+  .bal { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <h1>ECDSA Bank -- Live Ledger</h1>
+  <div class="sub">Polling /accounts and /ledger every second. Every row below was verified (or rejected) live by the server's ECDSA implementation.</div>
+  <div class="grid">
+    <div class="panel">
+      <h3>Accounts</h3>
+      <table id="accounts"><thead><tr><th>Name</th><th>Balance</th><th>Last seq</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="panel">
+      <h3>Transaction attempts (newest first)</h3>
+      <table id="ledger"><thead><tr><th>Time</th><th>Status</th><th>Sender</th><th>Recipient</th><th>Amount</th><th>Seq</th><th>Reason</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+<script>
+async function refresh() {
+  try {
+    const [accRes, ledRes] = await Promise.all([fetch('/accounts'), fetch('/ledger')]);
+    const accounts = await accRes.json();
+    const ledger = await ledRes.json();
+
+    const accBody = document.querySelector('#accounts tbody');
+    accBody.innerHTML = Object.entries(accounts).map(([name, a]) =>
+      `<tr><td>${name}</td><td class="bal">${a.balance.toFixed(2)}</td><td>${a.last_seq}</td></tr>`
+    ).join('');
+
+    const ledBody = document.querySelector('#ledger tbody');
+    ledBody.innerHTML = ledger.slice().reverse().map(e => {
+      const t = new Date(e.server_time * 1000).toLocaleTimeString();
+      const cls = e.status === 'accepted' ? 'status-accepted' : 'status-rejected';
+      return `<tr><td>${t}</td><td class="${cls}">${e.status}</td><td>${e.sender}</td><td>${e.recipient}</td><td>${e.amount}</td><td>${e.seq}</td><td class="reason">${e.reason || ''}</td></tr>`;
+    }).join('');
+  } catch (e) { /* server not up yet */ }
+}
+setInterval(refresh, 1000);
+refresh();
+</script>
+</body>
+</html>

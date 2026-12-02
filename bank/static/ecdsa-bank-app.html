@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NovaBank — Online Banking</title>
+<style>
+:root{
+  --navy:#0b1f3a;--navy2:#12294d;--navy3:#1a3863;--gold:#c9a227;--goldL:#e3c660;
+  --bg:#eef1f7;--panel:#ffffff;--panel2:#f4f6fb;--text:#16213a;--muted:#5c6b8a;
+  --ok:#0f9d58;--bad:#d6333b;--border:#e1e6f0;--radius:16px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#070a12;--panel:#10141f;--panel2:#161b29;--text:#e7eaf5;--muted:#8d97b5;--border:#232a3d;--navy:#0b1120;--navy2:#111a30;--navy3:#172547;color-scheme:dark;}
+}
+:root[data-theme="light"]{--bg:#eef1f7;--panel:#ffffff;--panel2:#f4f6fb;--text:#16213a;--muted:#5c6b8a;--border:#e1e6f0;}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+.page{display:none}
+.page.active{display:block}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer;border:none}
+select option{color:#111;background:#fff}
+.acctSelect,.acctSelect option{text-transform:uppercase;letter-spacing:.02em}
+
+/* ===== Bank page ===== */
+.navbar{background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;padding:14px 28px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;
+  padding-top:calc(14px + env(safe-area-inset-top,0px));box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.navL{display:flex;align-items:center;gap:28px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:9px;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900}
+.navlinks{display:flex;gap:20px}
+.navlinks a{font-size:13.5px;font-weight:600;opacity:.85;text-decoration:none}
+.navlinks a:hover{opacity:1}
+.navR{display:flex;align-items:center;gap:12px}
+.navR select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;padding:7px 10px;border-radius:9px;font-size:13px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--gold);color:var(--navy);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+
+.wrap{max-width:1180px;margin:0 auto;padding:22px 24px 60px}
+.hero{background:linear-gradient(135deg,var(--navy2),var(--navy3));border-radius:20px;color:#fff;padding:28px 30px;
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;margin-bottom:20px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,39,.25),transparent 70%)}
+.heroL{position:relative;z-index:1}
+.heroL .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.heroL .bal{font-size:40px;font-weight:800;margin:6px 0 4px}
+.heroL .acct{font-size:12.5px;opacity:.75;font-family:ui-monospace,Menlo,Consolas,monospace}
+.quickacts{display:flex;gap:10px;position:relative;z-index:1;flex-wrap:wrap;align-items:flex-end}
+.qbtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:13px;padding:12px 16px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;font-weight:700;min-width:84px}
+.qbtn .ic{font-size:19px}
+.qbtn:hover{background:rgba(255,255,255,.18)}
+
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:20px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.navlinks{display:none}}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:18px;box-shadow:0 1px 3px rgba(20,30,60,.05)}
+.card h3{margin:0 0 14px;font-size:15px;display:flex;align-items:center;gap:8px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.row>div{flex:1;min-width:130px}
+label{font-size:11.5px;color:var(--muted);display:block;margin-bottom:5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+select,input{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:9px 11px;border-radius:9px;font-size:13.5px}
+.btn{background:var(--navy3);color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;font-weight:700}
+.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.btn.small{padding:7px 13px;font-size:12.5px}
+.result{padding:12px 14px;border-radius:10px;margin-top:10px;font-size:13px;line-height:1.55}
+.result.ok{background:rgba(15,157,88,.1);border:1px solid rgba(15,157,88,.35)}
+.result.bad{background:rgba(214,51,59,.1);border:1px solid rgba(214,51,59,.35)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
+.txicon{width:30px;height:30px;border-radius:9px;background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;margin-right:8px;font-size:14px}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:800;letter-spacing:.02em}
+.badge.ok{background:rgba(15,157,88,.14);color:var(--ok)}
+.badge.bad{background:rgba(214,51,59,.14);color:var(--bad)}
+.scroll{max-height:280px;overflow:auto}
+.hidden{display:none}
+.sideNote{font-size:12px;color:var(--muted);line-height:1.6}
+.sideCard{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;border-radius:var(--radius);padding:18px;margin-bottom:18px}
+.sideCard h4{margin:0 0 8px;font-size:13.5px;display:flex;gap:7px;align-items:center}
+.sideCard p{font-size:12px;opacity:.8;line-height:1.55;margin:0}
+.diagLink{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);text-decoration:none;font-weight:600;padding:8px 2px}
+.diagLink .ic{width:24px;height:24px;border-radius:7px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:12px}
+
+/* ===== Diagnostics page ===== */
+.diagTop{background:#0a0d16;color:#cbd3e8;padding:16px 26px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:10;border-bottom:1px solid #1c2236;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.diagTop .back{display:flex;align-items:center;gap:8px;text-decoration:none;color:#9fb0e0;font-size:13px;font-weight:700}
+.diagTitle{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;color:#f3b63f}
+.diagWrap{max-width:none;margin:0;padding:22px 36px 60px;background:#070a12;min-height:100vh;color:#cbd3e8}
+.diagGrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.diagGrid .wide{grid-column:1/-1}
+.diagGrid .diagCard{margin-bottom:0}
+@media (max-width:760px){.diagGrid{grid-template-columns:1fr}}
+.diagCard{background:#10141f;border:1px solid #1e2436;border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.diagCard h3{margin:0 0 6px;font-size:14px;color:#f1f4fb;display:flex;align-items:center;gap:8px}
+.diagNote{font-size:12px;color:#8d97b5;line-height:1.55;margin-bottom:12px}
+.diagCard select,.diagCard input{background:#161b29;border:1px solid #262c40;color:#e7eaf5}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;word-break:break-all;color:#9fb0e0}
+.testrow{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1e2436;font-size:12.5px}
+.testrow .ok{color:#3ddc8c;font-weight:700}
+.testrow .bad{color:#ff6b70;font-weight:700}
+.diagBadge{display:inline-block;background:#2a1f0f;color:#f3b63f;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px;letter-spacing:.03em}
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE: BANK ============ -->
+<div class="page active" id="page-bank">
+  <div class="navbar">
+    <div class="navL">
+      <div class="logo"><span class="mark">N</span>NovaBank</div>
+      <div class="navlinks"><a href="#bank">Overview</a><a href="#bank">Payments</a><a href="#bank">Activity</a></div>
+    </div>
+    <div class="navR">
+      <select id="activeAccount" class="acctSelect"></select>
+      <div class="avatar" id="avatarInitial">A</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="hero">
+      <div class="heroL">
+        <div class="lbl">Available balance</div>
+        <div class="bal" id="balanceValue">€0.00</div>
+        <div class="acct" id="acctSub">NB&middot;&middot;&middot;&middot; &middot; seq #0</div>
+      </div>
+      <div class="quickacts">
+        <button class="qbtn" data-op="transfer"><span class="ic">🔁</span>Transfer</button>
+        <button class="qbtn" data-op="payment_order"><span class="ic">📄</span>Payment order</button>
+        <button class="qbtn" data-op="debit_auth"><span class="ic">🏦</span>Debit auth.</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card hidden" id="paymentCard">
+          <h3 id="paymentTitle">New payment</h3>
+          <div class="row">
+            <div><label>Operation type</label>
+              <select id="opType">
+                <option value="transfer">Transfer</option>
+                <option value="payment_order">Payment order</option>
+                <option value="debit_auth">Debit authorization</option>
+              </select>
+            </div>
+            <div><label>Recipient</label><select id="payRecipient" class="acctSelect"></select></div>
+          </div>
+          <div class="row">
+            <div><label>Amount (€)</label><input id="payAmount" type="number" value="50"></div>
+            <div><label>Reference (optional)</label><input id="payRef" placeholder="e.g. invoice #113"></div>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnSubmitPayment">Authorize &amp; send</button>
+            <button class="btn secondary" id="btnCancelPayment">Cancel</button>
+          </div>
+          <div id="paymentResult"></div>
+        </div>
+
+        <div class="card">
+          <h3>📜 Recent activity</h3>
+          <div class="scroll">
+            <table><thead><tr><th>Time</th><th>Type</th><th>Counterparty</th><th>Amount</th><th>Status</th></tr></thead><tbody id="historyTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sideCard">
+          <h4>🛡 Fraud protection</h4>
+          <p>Every payment you authorize is signed with ECDSA over secp256k1 using a deterministic (RFC&nbsp;6979) nonce, so your signing key never relies on a fresh random number for its security.</p>
+        </div>
+        <div class="card">
+          <h4 style="margin:0 0 6px;font-size:13px">Need help?</h4>
+          <div class="sideNote">Payments are final once authorized. Contact support if you sent funds to the wrong recipient.</div>
+        </div>
+        <a class="diagLink" href="#diagnostics"><span class="ic">⚙</span> Security diagnostics</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: DIAGNOSTICS ============ -->
+<div class="page" id="page-diagnostics">
+  <div class="diagTop">
+    <a class="back" href="#bank">&larr; Back to online banking</a>
+    <div class="diagTitle">⚠ Security Diagnostics Console</div>
+    <span class="diagBadge">LAB</span>
+  </div>
+  <div class="diagWrap">
+    <div class="diagGrid">
+    <div class="diagCard wide">
+      <h3>🧪 Signing lab</h3>
+      <div class="diagNote">Force a specific nonce mode for a payment, to build a vulnerability scenario on purpose. A real bank's signer never exposes this.</div>
+      <div class="row">
+        <div><label>Sender</label><select id="labSender" class="acctSelect"></select></div>
+        <div><label>Recipient</label><select id="labRecipient" class="acctSelect"></select></div>
+        <div><label>Amount (€)</label><input id="labAmount" type="number" value="10"></div>
+        <div><label>Nonce mode</label>
+          <select id="labNonceMode">
+            <option value="rfc6979">rfc6979 (secure)</option>
+            <option value="csprng">csprng (secure)</option>
+            <option value="fixed">fixed (vulnerable)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn small" id="btnLabSend">Sign &amp; send</button>
+      <div id="labResult"></div>
+    </div>
+
+    <div class="diagCard wide">
+      <h3>📡 Network capture</h3>
+      <div class="diagNote">Every payment, from either page, is recorded here exactly as it would appear on the wire to an eavesdropper.</div>
+      <div class="scroll">
+        <table><thead><tr><th>#</th><th>Sender</th><th>Recipient</th><th>Amount</th><th>Seq</th><th>r</th><th>s</th></tr></thead><tbody id="trafficTable"></tbody></table>
+      </div>
+      <button class="btn secondary small" id="btnClearTraffic" style="margin-top:8px">Clear capture</button>
+    </div>
+
+    <div class="diagCard">
+      <h3>🔓 Exploit — nonce-reuse key recovery</h3>
+      <div class="diagNote">If two captured signatures from the same sender share r, the nonce was reused: k and the private key d both fall out algebraically.</div>
+      <div class="row">
+        <div><label>Victim</label><select id="atkVictim" class="acctSelect"></select></div>
+        <div><label>Attacker</label><select id="atkAttacker" class="acctSelect"></select></div>
+        <div><label>Forged amount (€)</label><input id="atkAmount" type="number" value="900"></div>
+      </div>
+      <button class="btn small" id="btnAttackNonce">Attempt key recovery &amp; forge payment</button>
+      <div id="attackNonceResult"></div>
+    </div>
+
+    <div class="diagCard">
+      <h3>🔁 Exploit — replay attack</h3>
+      <div class="diagNote">Resubmit a captured packet verbatim; the sequence-number check should reject it as stale.</div>
+      <div class="row"><div><label>Captured packet</label><select id="atkReplayPacket"></select></div></div>
+      <button class="btn small" id="btnAttackReplay">Replay this packet</button>
+      <div id="attackReplayResult"></div>
+    </div>
+
+    <div class="diagCard">
+      <h3>🧬 Exploit — signature malleability</h3>
+      <div class="diagNote">(r, n&minus;s) is also mathematically valid for the same message. The low-s rule should reject the malleated version.</div>
+      <div class="row"><div><label>Captured packet</label><select id="atkMalPacket"></select></div></div>
+      <button class="btn small" id="btnAttackMal">Malleate &amp; submit</button>
+      <div id="attackMalResult"></div>
+    </div>
+
+    <div class="diagCard">
+      <h3>✅ Automated correctness tests</h3>
+      <div class="diagNote">The only part of this console that runs a loop of checks on its own — and only when you click the button.</div>
+      <button class="btn small" id="btnRunTests">Run all tests</button>
+      <div id="testResults" style="margin-top:10px"></div>
+    </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== secp256k1 + ECDSA, from scratch (BigInt) ===================== */
+const P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
+const A = 0n, B = 7n;
+const GX = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n;
+const GY = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n;
+const N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const G = {x: GX, y: GY};
+const INF = null;
+
+function mod(a, m){ const r = a % m; return r >= 0n ? r : r + m; }
+function modInv(a, m){
+  a = mod(a, m);
+  if(a === 0n) throw new Error("inverse of 0");
+  let [old_r, r] = [a, m], [old_s, s] = [1n, 0n];
+  while(r !== 0n){ const q = old_r / r; [old_r, r] = [r, old_r - q*r]; [old_s, s] = [s, old_s - q*s]; }
+  return mod(old_s, m);
+}
+function isOnCurve(pt){
+  if(pt === INF) return true;
+  const {x,y} = pt;
+  if(x < 0n || x >= P || y < 0n || y >= P) return false;
+  return mod(y*y - (x**3n + A*x + B), P) === 0n;
+}
+function pointAdd(p1, p2){
+  if(p1 === INF) return p2;
+  if(p2 === INF) return p1;
+  if(p1.x === p2.x && mod(p1.y + p2.y, P) === 0n) return INF;
+  let lam;
+  if(p1.x === p2.x && p1.y === p2.y){
+    if(p1.y === 0n) return INF;
+    lam = mod((3n*p1.x*p1.x + A) * modInv(2n*p1.y, P), P);
+  } else {
+    lam = mod((p2.y - p1.y) * modInv(mod(p2.x - p1.x, P), P), P);
+  }
+  const x3 = mod(lam*lam - p1.x - p2.x, P);
+  const y3 = mod(lam*(p1.x - x3) - p1.y, P);
+  return {x:x3, y:y3};
+}
+function pointNeg(pt){ return pt === INF ? INF : {x: pt.x, y: mod(-pt.y, P)}; }
+function scalarMult(k, pt){
+  k = mod(k, N);
+  let result = INF, addend = pt;
+  while(k > 0n){
+    if(k & 1n) result = pointAdd(result, addend);
+    addend = pointAdd(addend, addend);
+    k >>= 1n;
+  }
+  return result;
+}
+function scalarMultLadder(k, pt){
+  k = mod(k, N);
+  let r0 = INF, r1 = pt;
+  for(let i = bitLength(k) - 1; i >= 0; i--){
+    const bit = (k >> BigInt(i)) & 1n;
+    if(bit === 0n){ r1 = pointAdd(r0, r1); r0 = pointAdd(r0, r0); }
+    else { r0 = pointAdd(r0, r1); r1 = pointAdd(r1, r1); }
+  }
+  return r0;
+}
+function bitLength(x){ return x === 0n ? 0 : x.toString(2).length; }
+
+function bytesToHex(b){ return [...b].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function hexToBytes(h){ h = h.replace(/^0x/,''); if(h.length%2) h='0'+h; const a=new Uint8Array(h.length/2); for(let i=0;i<a.length;i++) a[i]=parseInt(h.substr(i*2,2),16); return a; }
+function bigintToBytes(x, len){ let h = x.toString(16); while(h.length < len*2) h = '0'+h; return hexToBytes(h); }
+function bytesToBigint(b){ return BigInt('0x'+ (bytesToHex(b) || '0')); }
+function concatBytes(...arrs){ const len = arrs.reduce((s,a)=>s+a.length,0); const out = new Uint8Array(len); let o=0; for(const a of arrs){ out.set(a,o); o+=a.length; } return out; }
+
+async function sha256(bytes){ return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)); }
+async function hmacSha256(key, msg){
+  const k = await crypto.subtle.importKey('raw', key, {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, msg));
+}
+async function hashToInt(msgBytes){ return bytesToBigint(await sha256(msgBytes)); }
+
+function randomScalar(){
+  const b = new Uint8Array(32);
+  let k;
+  do { crypto.getRandomValues(b); k = mod(bytesToBigint(b), N); } while(k === 0n);
+  return k;
+}
+async function generateKeypair(){ const d = randomScalar(); return {d, Q: scalarMult(d, G)}; }
+
+async function rfc6979Nonce(d, h){
+  const holen = 32;
+  const x = bigintToBytes(d, 32);
+  const hred = h >= N ? h - N : h;
+  const hbits = bigintToBytes(mod(hred, N), 32);
+  let V = new Uint8Array(holen).fill(1);
+  let K = new Uint8Array(holen).fill(0);
+  K = await hmacSha256(K, concatBytes(V, Uint8Array.of(0), x, hbits));
+  V = await hmacSha256(K, V);
+  K = await hmacSha256(K, concatBytes(V, Uint8Array.of(1), x, hbits));
+  V = await hmacSha256(K, V);
+  while(true){
+    let T = new Uint8Array(0);
+    while(T.length < 32){ V = await hmacSha256(K, V); T = concatBytes(T, V); }
+    const k = bytesToBigint(T.slice(0, 32));
+    if(k >= 1n && k < N) return k;
+    K = await hmacSha256(K, concatBytes(V, Uint8Array.of(0)));
+    V = await hmacSha256(K, V);
+  }
+}
+
+async function sign(msgBytes, d, nonceMode, forcedK){
+  const h = await hashToInt(msgBytes);
+  while(true){
+    let k;
+    if(forcedK !== undefined && forcedK !== null) k = mod(forcedK, N);
+    else if(nonceMode === 'csprng') k = randomScalar();
+    else if(nonceMode === 'rfc6979') k = await rfc6979Nonce(d, h);
+    else if(nonceMode === 'fixed') k = 0x499602D2n;
+    else throw new Error('unknown nonce mode');
+    const R = scalarMult(k, G);
+    const r = mod(R.x, N);
+    if(r === 0n) continue;
+    const s = mod(modInv(k, N) * (h + r*d), N);
+    if(s === 0n) continue;
+    return {r, s, k};
+  }
+}
+async function verify(msgBytes, Q, r, s){
+  if(!(r >= 1n && r < N && s >= 1n && s < N)) return false;
+  if(Q === INF || !isOnCurve(Q)) return false;
+  const h = await hashToInt(msgBytes);
+  const w = modInv(s, N);
+  const u1 = mod(h*w, N), u2 = mod(r*w, N);
+  const R = pointAdd(scalarMult(u1, G), scalarMult(u2, Q));
+  if(R === INF) return false;
+  return mod(R.x, N) === r;
+}
+function isLowS(s){ return s <= N/2n; }
+function encodeTx(sender, recipient, amount, seq, timestamp, opType, reference){
+  return new TextEncoder().encode(`${sender}|${recipient}|${amount}|${seq}|${timestamp}|${opType||''}|${reference||''}`);
+}
+
+/* ===================== in-memory "bank" state ===================== */
+const accounts = {};
+const ledger = [];
+const traffic = [];
+
+async function createAccount(name, balance){
+  const {d, Q} = await generateKeypair();
+  accounts[name] = {d, Q, balance: Number(balance), lastSeq: 0};
+}
+async function submitTransfer(payload, {record = true} = {}){
+  const attempt = {...payload, status: 'rejected', reason: null, time: new Date()};
+  const sender = accounts[payload.sender], recipient = accounts[payload.recipient];
+  do {
+    if(!sender || !recipient){ attempt.reason = 'unknown account'; break; }
+    const amount = Number(payload.amount);
+    if(!(amount > 0)){ attempt.reason = 'non-positive amount'; break; }
+    if(!isLowS(payload.s)){ attempt.reason = 'high-s signature rejected (malleability rule)'; break; }
+    const expectedSeq = sender.lastSeq + 1;
+    if(Number(payload.seq) !== expectedSeq){ attempt.reason = `bad sequence number (expected ${expectedSeq}, got ${payload.seq}) -- likely a replay`; break; }
+    const msg = encodeTx(payload.sender, payload.recipient, payload.amount, payload.seq, payload.timestamp, payload.opType, payload.reference);
+    const ok = await verify(msg, sender.Q, payload.r, payload.s);
+    if(!ok){ attempt.reason = 'invalid ECDSA signature'; break; }
+    if(sender.balance < amount){ attempt.reason = 'insufficient funds'; break; }
+    sender.balance -= amount; recipient.balance += amount; sender.lastSeq = Number(payload.seq);
+    attempt.status = 'accepted'; attempt.reason = 'ok';
+  } while(false);
+  ledger.push(attempt);
+  if(record) traffic.push({...payload});
+  return attempt;
+}
+
+/* ===================== routing (hash-based "pages") ===================== */
+function showView(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById('page-'+name) || document.getElementById('page-bank');
+  el.classList.add('active');
+}
+window.addEventListener('hashchange', () => showView((location.hash||'').replace('#','') || 'bank'));
+
+/* ===================== UI wiring ===================== */
+const $ = sel => document.querySelector(sel);
+const fmt = n => '€' + Number(n).toFixed(2);
+const CAP = s => (s||'').toUpperCase();
+const opLabel = t => ({transfer:'Transfer', payment_order:'Payment order', debit_auth:'Debit authorization'}[t] || t);
+const opIcon = t => ({transfer:'🔁', payment_order:'📄', debit_auth:'🏦'}[t] || '💳');
+function activeAccountName(){ return $('#activeAccount').value; }
+
+function renderAccountSelectors(){
+  const names = Object.keys(accounts);
+  for(const sel of ['#activeAccount','#payRecipient','#labSender','#labRecipient','#atkVictim','#atkAttacker']){
+    const el = $(sel), prev = el.value;
+    el.innerHTML = names.map(n=>`<option value="${n}">${n}</option>`).join('');
+    if(names.includes(prev)) el.value = prev;
+  }
+}
+function renderBalance(){
+  const name = activeAccountName();
+  const acc = accounts[name];
+  if(!acc) return;
+  $('#balanceValue').textContent = fmt(acc.balance);
+  $('#acctSub').textContent = `${name.toUpperCase()} · NB•••• · seq #${acc.lastSeq}`;
+  $('#avatarInitial').textContent = name.charAt(0).toUpperCase();
+}
+function renderHistory(){
+  const name = activeAccountName();
+  const tbody = $('#historyTable'); tbody.innerHTML = '';
+  const mine = ledger.filter(e => e.sender === name || e.recipient === name).slice().reverse();
+  for(const e of mine){
+    const dir = e.sender === name ? `to ${CAP(e.recipient)}` : `from ${CAP(e.sender)}`;
+    const cls = e.status === 'accepted' ? 'ok' : 'bad';
+    tbody.insertAdjacentHTML('beforeend',
+      `<tr><td>${e.time.toLocaleTimeString()}</td><td><span class="txicon">${opIcon(e.opType)}</span>${opLabel(e.opType)}</td>
+       <td>${dir}</td><td>${fmt(e.amount)}</td><td><span class="badge ${cls}" title="${e.reason||''}">${e.status === 'accepted' ? 'Completed' : 'Declined'}</span></td></tr>`);
+  }
+  if(mine.length === 0) tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">No activity yet.</td></tr>';
+}
+function renderTraffic(){
+  const tbody = $('#trafficTable'); tbody.innerHTML = '';
+  traffic.forEach((p, i) => {
+    tbody.insertAdjacentHTML('beforeend',
+      `<tr><td>${i}</td><td>${CAP(p.sender)}</td><td>${CAP(p.recipient)}</td><td>${fmt(p.amount)}</td><td>${p.seq}</td>
+       <td class="mono">0x${p.r.toString(16).slice(0,10)}&hellip;</td><td class="mono">0x${p.s.toString(16).slice(0,10)}&hellip;</td></tr>`);
+  });
+  for(const sel of ['#atkReplayPacket','#atkMalPacket']){
+    const el = $(sel);
+    el.innerHTML = traffic.map((p,i)=>`<option value="${i}">#${i}: ${p.sender}&rarr;${p.recipient} (${fmt(p.amount)}, seq ${p.seq})</option>`).join('')
+      || '<option value="">(none captured yet)</option>';
+  }
+}
+function renderAll(){ renderAccountSelectors(); renderBalance(); renderHistory(); renderTraffic(); }
+
+$('#activeAccount').addEventListener('change', renderAll);
+
+document.querySelectorAll('.qbtn').forEach(b => b.addEventListener('click', () => {
+  $('#opType').value = b.dataset.op;
+  $('#paymentTitle').textContent = `New ${opLabel(b.dataset.op).toLowerCase()}`;
+  $('#payRecipient').value = Object.keys(accounts).find(n => n !== activeAccountName()) || '';
+  $('#paymentCard').classList.remove('hidden');
+  $('#paymentCard').scrollIntoView({behavior:'smooth', block:'start'});
+}));
+$('#btnCancelPayment').addEventListener('click', () => $('#paymentCard').classList.add('hidden'));
+
+$('#btnSubmitPayment').addEventListener('click', async () => {
+  const sender = activeAccountName(), recipient = $('#payRecipient').value;
+  const amount = $('#payAmount').value, opType = $('#opType').value, reference = $('#payRef').value;
+  const box = $('#paymentResult');
+  if(!recipient || sender === recipient){ box.innerHTML = '<div class="result bad">Choose a different recipient.</div>'; return; }
+  const acc = accounts[sender];
+  const seq = acc.lastSeq + 1, timestamp = String(Date.now()/1000);
+  const msg = encodeTx(sender, recipient, amount, seq, timestamp, opType, reference);
+  const {r, s} = await sign(msg, acc.d, 'rfc6979');
+  const payload = {sender, recipient, amount, seq, timestamp, opType, reference, r, s};
+  const result = await submitTransfer(payload);
+  box.innerHTML = result.status === 'accepted'
+    ? `<div class="result ok"><b>${opLabel(opType)} completed.</b> ${fmt(amount)} sent to ${CAP(recipient)}.</div>`
+    : `<div class="result bad"><b>Declined:</b> ${result.reason}</div>`;
+  renderAll();
+});
+
+$('#btnClearTraffic').addEventListener('click', () => { traffic.length = 0; renderTraffic(); });
+
+$('#btnLabSend').addEventListener('click', async () => {
+  const sender = $('#labSender').value, recipient = $('#labRecipient').value;
+  const amount = $('#labAmount').value, mode = $('#labNonceMode').value;
+  const box = $('#labResult');
+  if(!sender || !recipient || sender === recipient){ box.innerHTML = '<div class="result bad">Pick two different accounts.</div>'; return; }
+  const acc = accounts[sender];
+  const seq = acc.lastSeq + 1, timestamp = String(Date.now()/1000);
+  const msg = encodeTx(sender, recipient, amount, seq, timestamp, 'transfer', '');
+  const {r, s} = await sign(msg, acc.d, mode);
+  const payload = {sender, recipient, amount, seq, timestamp, opType:'transfer', reference:'', r, s};
+  const result = await submitTransfer(payload);
+  box.innerHTML = `<div class="result ${result.status==='accepted'?'ok':'bad'}"><b>${result.status}.</b> ${result.reason} &mdash; signed with <code>${mode}</code>.</div>`;
+  renderAll();
+});
+
+$('#btnAttackNonce').addEventListener('click', async () => {
+  const victim = $('#atkVictim').value, attacker = $('#atkAttacker').value, amount = $('#atkAmount').value;
+  const box = $('#attackNonceResult');
+  const fromVictim = traffic.filter(p => p.sender === victim);
+  const seen = new Map(); let pair = null;
+  for(const p of fromVictim){ if(seen.has(p.r.toString())){ pair = [seen.get(p.r.toString()), p]; break; } seen.set(p.r.toString(), p); }
+  if(!pair){ box.innerHTML = '<div class="result bad">No two captured signatures from this sender share the same r. (Use the Signing lab above to send at least two "fixed" mode payments from this account first.)</div>'; return; }
+  const [e1, e2] = pair;
+  const msg1 = encodeTx(e1.sender, e1.recipient, e1.amount, e1.seq, e1.timestamp, e1.opType, e1.reference);
+  const msg2 = encodeTx(e2.sender, e2.recipient, e2.amount, e2.seq, e2.timestamp, e2.opType, e2.reference);
+  const h1 = await hashToInt(msg1), h2 = await hashToInt(msg2);
+  const k = mod((h1 - h2) * modInv(mod(e1.s - e2.s, N), N), N);
+  const d = mod((e1.s * k - h1) * modInv(e1.r, N), N);
+  const acc = accounts[victim];
+  const seq = acc.lastSeq + 1, timestamp = String(Date.now()/1000);
+  const fmsg = encodeTx(victim, attacker, amount, seq, timestamp, 'transfer', '');
+  const {r, s} = await sign(fmsg, d, 'csprng');
+  const forged = {sender: victim, recipient: attacker, amount, seq, timestamp, opType:'transfer', reference:'', r, s};
+  const result = await submitTransfer(forged, {record:false});
+  box.innerHTML = `
+    <div class="result ${result.status==='accepted' ? 'ok':'bad'}">
+      <b>Recovered d = </b><span class="mono">0x${d.toString(16)}</span><br>
+      <b>Recovered k = </b><span class="mono">0x${k.toString(16)}</span><br>
+      <b>Matches real private key:</b> ${d === acc.d ? 'yes' : 'no'}<br>
+      <b>Forged transfer:</b> ${result.status === 'accepted' ? `accepted &mdash; ${fmt(amount)} stolen into ${CAP(attacker)}'s account, never approved by ${CAP(victim)}.` : `rejected (${result.reason})`}
+    </div>`;
+  renderAll();
+});
+
+$('#btnAttackReplay').addEventListener('click', async () => {
+  const idx = $('#atkReplayPacket').value;
+  const box = $('#attackReplayResult');
+  if(idx === '' || idx === undefined){ box.innerHTML = '<div class="result bad">No captured packet selected.</div>'; return; }
+  const result = await submitTransfer({...traffic[Number(idx)]}, {record:false});
+  box.innerHTML = `<div class="result ${result.status==='accepted'?'ok':'bad'}"><b>${result.status}.</b> ${result.reason}</div>`;
+  renderAll();
+});
+
+$('#btnAttackMal').addEventListener('click', async () => {
+  const idx = $('#atkMalPacket').value;
+  const box = $('#attackMalResult');
+  if(idx === '' || idx === undefined){ box.innerHTML = '<div class="result bad">No captured packet selected.</div>'; return; }
+  const packet = {...traffic[Number(idx)]};
+  const sPrime = mod(N - packet.s, N);
+  const result = await submitTransfer({...packet, s: sPrime}, {record:false});
+  box.innerHTML = `<div class="mono">original s = 0x${packet.s.toString(16)}<br>malleated s' = 0x${sPrime.toString(16)}</div>
+    <div class="result ${result.status==='accepted'?'ok':'bad'}" style="margin-top:8px"><b>${result.status}.</b> ${result.reason}</div>`;
+  renderAll();
+});
+
+$('#btnRunTests').addEventListener('click', async () => {
+  const box = $('#testResults');
+  box.innerHTML = '<div class="diagNote">Running&hellip;</div>';
+  const results = [];
+  const check = (name, cond) => results.push({name, pass: !!cond});
+  check('Identity element (G + O = G)', pointAdd(G, INF).x === G.x);
+  check('Inverse element (G + (-G) = O)', pointAdd(G, pointNeg(G)) === INF);
+  check('2G matches known test vector', scalarMult(2n, G).x === 0xC6047F9441ED7D6D3045406E95C07CD85C778E4B8CEF3CA7ABAC09B95C709EE5n);
+  check('Order: N*G = O', scalarMult(N, G) === INF);
+  let ladderOk = true;
+  for(let i=0;i<10;i++){ const k = randomScalar(); if(scalarMult(k,G).x !== scalarMultLadder(k,G).x) ladderOk = false; }
+  check('Double-and-add matches Montgomery ladder (10 random scalars)', ladderOk);
+  let roundTripOk = true;
+  const {d: dT, Q: QT} = await generateKeypair();
+  for(let i=0;i<10;i++){
+    const msg = new TextEncoder().encode('test message ' + i);
+    const {r, s} = await sign(msg, dT, 'rfc6979');
+    if(!(await verify(msg, QT, r, s))) roundTripOk = false;
+  }
+  check('Sign/verify round trip (10 messages)', roundTripOk);
+  const msgA = new TextEncoder().encode('transfer alice bob 10');
+  const {r: rA, s: sA} = await sign(msgA, dT, 'rfc6979');
+  check('Tampered message fails verification', !(await verify(new TextEncoder().encode('transfer alice bob 99999'), QT, rA, sA)));
+  const {r: r1, s: s1} = await sign(msgA, dT, 'rfc6979');
+  const {r: r2, s: s2} = await sign(msgA, dT, 'rfc6979');
+  check('RFC6979 is deterministic (same key+msg -> same r,s twice)', r1 === r2 && s1 === s2);
+  const dKnown = randomScalar(), kFixed = 0xABCDEF1234567890n;
+  const m1 = new TextEncoder().encode('sender|recipient|50.0|1|1700000000.0');
+  const m2 = new TextEncoder().encode('sender|recipient|999.0|2|1700000100.0');
+  const sig1 = await sign(m1, dKnown, null, kFixed);
+  const sig2 = await sign(m2, dKnown, null, kFixed);
+  const h1 = await hashToInt(m1), h2 = await hashToInt(m2);
+  const kRec = mod((h1-h2) * modInv(mod(sig1.s-sig2.s, N), N), N);
+  const dRec = mod((sig1.s*kRec - h1) * modInv(sig1.r, N), N);
+  check('Nonce-reuse attack recovers the exact private key', dRec === dKnown && kRec === kFixed);
+  const {r: r7, s: s7} = await sign(msgA, dT, 'rfc6979');
+  check('Exactly one of (s, n-s) passes the low-s rule', isLowS(s7) !== isLowS(mod(N - s7, N)));
+  box.innerHTML = results.map(t =>
+    `<div class="testrow"><span>${t.name}</span><span class="${t.pass?'ok':'bad'}">${t.pass ? 'PASS' : 'FAIL'}</span></div>`
+  ).join('') + `<div class="diagNote" style="margin-top:8px">${results.filter(t=>t.pass).length} / ${results.length} passed.</div>`;
+});
+
+(async () => {
+  await createAccount('alice', 1000);
+  await createAccount('bob', 1000);
+  await createAccount('mallory', 0);
+  renderAll();
+  showView((location.hash||'').replace('#','') || 'bank');
+})();
+</script>
+</body>
+</html>
