@@ -119,8 +119,9 @@ def test_nonce_reuse_recovers_private_key():
     same_k = 0xABCDEF1234567890
     msg1 = b"sender|recipient|50.0|1|1700000000.0"
     msg2 = b"sender|recipient|999.0|2|1700000100.0"
-    r1, s1 = sign(msg1, d, nonce_mode="fixed", k=same_k)
-    r2, s2 = sign(msg2, d, nonce_mode="fixed", k=same_k)
+    # low_s=False mirrors the vulnerable demo path (raw s, no canonicalization)
+    r1, s1 = sign(msg1, d, nonce_mode="fixed", k=same_k, low_s=False)
+    r2, s2 = sign(msg2, d, nonce_mode="fixed", k=same_k, low_s=False)
     e1 = {"sender": "sender", "recipient": "recipient", "amount": "50.0",
           "seq": 1, "timestamp": "1700000000.0", "r": hex(r1), "s": hex(s1)}
     e2 = {"sender": "sender", "recipient": "recipient", "amount": "999.0",

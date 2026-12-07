@@ -27,7 +27,7 @@ from flask import Flask, jsonify, request, send_from_directory
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ecc.curve import Point, is_on_curve
 from ecc.ecdsa import verify, is_low_s
-from bank import transaction
+from bank import transaction, settings
 
 app = Flask(__name__, static_folder=None)
 LOCK = threading.Lock()
@@ -158,8 +158,8 @@ def simulator():
     """Self-contained interactive playground (its own JS re-implementation
     of the ECC/ECDSA math) -- served here purely for convenience; it also
     works opened directly from disk with no server at all."""
-    return send_from_directory(Path(__file__).resolve().parent / "static", "simulator.html")
+    return send_from_directory(Path(__file__).resolve().parent / "static", "ecdsa-bank-app.html")
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host="127.0.0.1", port=settings.PORT, debug=False)

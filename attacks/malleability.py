@@ -24,8 +24,9 @@ import requests
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ecc.curve import N
+from bank import settings
 
-SERVER = "http://127.0.0.1:5000"
+SERVER = settings.URL
 
 
 def main():

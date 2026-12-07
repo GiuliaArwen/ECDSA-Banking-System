@@ -117,10 +117,20 @@ NONCE_MODES = {
 # --- sign / verify ------------------------------------------------------
 
 
-def sign(message: bytes, d: int, nonce_mode: str = "rfc6979", k: int = None):
+def sign(message: bytes, d: int, nonce_mode: str = "rfc6979", k: int = None,
+         low_s: bool = True):
     """Returns (r, s). If k is not supplied, it's derived from
     `nonce_mode`. Loops in the (astronomically unlikely) case r or s
-    comes out 0, as the spec requires."""
+    comes out 0, as the spec requires.
+
+    `low_s` normalizes the result to the canonical low-s signature
+    (BIP-62): if s > n/2, return n - s. Both (r, s) and (r, n-s) are
+    valid ECDSA signatures, but signing servers that enforce the low-s
+    anti-malleability rule will reject the high-s twin, so a well-behaved
+    signer should emit the canonical form. The vulnerable fixed-nonce
+    demo passes low_s=False so the raw equation stays simple for the
+    nonce-reuse key recovery.
+    """
     h = _hash_to_int(message)
     nonce_fn = NONCE_MODES[nonce_mode]
 
@@ -135,6 +145,8 @@ def sign(message: bytes, d: int, nonce_mode: str = "rfc6979", k: int = None):
         if s == 0:
             k = None
             continue
+        if low_s and s > N // 2:
+            s = N - s
         return r, s
 
 

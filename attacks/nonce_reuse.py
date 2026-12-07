@@ -33,9 +33,9 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ecc.curve import N, mod_inverse
 from ecc.ecdsa import sign
-from bank import transaction
+from bank import transaction, settings
 
-SERVER = "http://127.0.0.1:5000"
+SERVER = settings.URL
 
 
 def _hash_like_sign(msg: bytes) -> int:

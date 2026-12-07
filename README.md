@@ -5,12 +5,24 @@ transfers live, and a set of real attacks against the nonce, replay
 protection and signature malleability -- with one of them, the nonce-reuse
 attack, actually recovering a private key and forging a transaction.
 
-## 1. Setup (Windows)
+## 1. Setup
+
+All dependencies are listed in [`requirements.txt`](requirements.txt).
+
+**Linux / macOS**
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Windows**
 
 ```cmd
 py -m venv venv
 venv\Scripts\activate
-pip install flask requests cryptography pytest
+pip install -r requirements.txt
 ```
 
 Everything else (the curve math, ECDSA itself) is written from scratch in
@@ -35,7 +47,7 @@ This checks, among other things:
 
 ## 3. Interactive playground (no terminal needed)
 
-`bank/static/simulator.html` is a second, self-contained implementation of
+`bank/static/ecdsa-bank-app.html` is a second, self-contained implementation of
 the same curve/ECDSA math, written in JavaScript (BigInt + the browser's
 built-in `crypto.subtle` for SHA-256/HMAC -- no server, no dependencies).
 It gives you a point-and-click version of everything below: create
@@ -45,7 +57,7 @@ Tests tab is the only part that runs automatically (correctness checks
 against known vectors, on click).
 
 Open it either way:
-- **directly**, by double-clicking `bank/static/simulator.html` (works with
+- **directly**, by double-clicking `bank/static/ecdsa-bank-app.html` (works with
   the server off, since it needs nothing but a browser), or
 - **through the server**, at `http://127.0.0.1:5000/simulator` once
   `python -m bank.server` is running (same page, just served over HTTP
@@ -90,7 +102,7 @@ bank/
   server.py       Flask server: verification + replay + malleability checks
   client.py       CLI: register accounts, send signed transfers
   static/dashboard.html   live-polling dashboard for the Python server (no build step)
-  static/simulator.html   standalone interactive playground, pure JS, works with no server
+  static/ecdsa-bank-app.html   standalone interactive playground, pure JS, works with no server
 attacks/
   nonce_reuse.py   THE main attack: key recovery + forged transaction
   replay.py        naive replay (blocked by sequence numbers)
@@ -99,6 +111,11 @@ tests/
   test_vectors.py  correctness + cross-checks + the attack's own math
 demo/
   run_demo.sh      orchestrates the whole story end to end
+docs/
+  THEORY.md          definitions and proofs (group law, ECDSA correctness, nonce attack)
+  REPORT_OUTLINE.md  suggested report and oral structure mapped to the brief
+.github/workflows/
+  tests.yml          CI: runs the test suite on every push / PR
 ```
 
 ## 6. The math behind the main attack (for the report / oral defense)

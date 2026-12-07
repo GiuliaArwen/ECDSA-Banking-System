@@ -7,12 +7,20 @@ cd "$(dirname "$0")/.."
 TRAFFIC=demo/traffic.jsonl
 rm -f demo/*.key "$TRAFFIC"
 
-echo "=== 0. Starting the bank server ==="
+# Pick a free port unless the caller pinned one, so the demo works even when
+# 5000 is already taken. All scripts read the same ECDSA_PORT / ECDSA_BANK_URL.
+if [ -z "${ECDSA_PORT:-}" ]; then
+  ECDSA_PORT=$(python -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+fi
+export ECDSA_PORT
+export ECDSA_BANK_URL="http://127.0.0.1:${ECDSA_PORT}"
+
+echo "=== 0. Starting the bank server on port ${ECDSA_PORT} ==="
 python -m bank.server &
 SERVER_PID=$!
 trap "kill $SERVER_PID 2>/dev/null" EXIT
 sleep 1.5
-echo "Dashboard: http://127.0.0.1:5000/   (open this in a browser now)"
+echo "Dashboard: ${ECDSA_BANK_URL}/   (open this in a browser now)"
 echo
 
 echo "=== 1. Registering accounts ==="
@@ -66,7 +74,11 @@ echo "=== 8. SAME ATTACK, now against the fixed wallet: should find no reusable 
 python -m attacks.nonce_reuse "$TRAFFIC" --victim alice --attacker mallory --amount 900
 echo
 echo "=== Final balances ==="
-curl -s http://127.0.0.1:5000/accounts | python -m json.tool
+python -c "import json, urllib.request; print(json.dumps(json.load(urllib.request.urlopen('${ECDSA_BANK_URL}/accounts')), indent=2))"
 echo
-echo "Demo complete. Server is still running at http://127.0.0.1:5000/ -- Ctrl+C to stop."
-wait $SERVER_PID
+if [ "${KEEP_SERVER:-0}" = "1" ]; then
+  echo "Demo complete. Server is still running at ${ECDSA_BANK_URL}/ -- Ctrl+C to stop."
+  wait $SERVER_PID
+else
+  echo "Demo complete (server stopped). Re-run with KEEP_SERVER=1 to keep it running."
+fi
