@@ -19,9 +19,9 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ecc.curve import G, scalar_mult
 from ecc.ecdsa import generate_keypair, sign
-from bank import transaction
+from bank import transaction, settings
 
-SERVER = "http://127.0.0.1:5000"
+SERVER = settings.URL
 
 
 def keyfile_path(name):
@@ -49,7 +49,11 @@ def cmd_pay(args):
 
     msg = transaction.encode(args.sender, args.recipient, args.amount, seq, timestamp)
     k = int(args.force_k, 16) if args.force_k else None
-    r, s = sign(msg, d, nonce_mode=args.nonce_mode, k=k)
+    # The deliberately vulnerable fixed-nonce mode keeps the raw s so the
+    # nonce-reuse recovery stays simple; every real/safe mode emits the
+    # canonical low-s form that the server's anti-malleability rule accepts.
+    r, s = sign(msg, d, nonce_mode=args.nonce_mode, k=k,
+                low_s=(args.nonce_mode != "fixed"))
 
     payload = {
         "sender": args.sender, "recipient": args.recipient, "amount": args.amount,
