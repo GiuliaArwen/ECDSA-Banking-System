@@ -133,6 +133,7 @@ def sign(message: bytes, d: int, nonce_mode: str = "rfc6979", k: int = None,
     """
     h = _hash_to_int(message)
     nonce_fn = NONCE_MODES[nonce_mode]
+    explicit_nonce = (k is not None) or (nonce_mode == "fixed")
 
     while True:
         kk = k if k is not None else nonce_fn(d, h)
@@ -145,7 +146,7 @@ def sign(message: bytes, d: int, nonce_mode: str = "rfc6979", k: int = None,
         if s == 0:
             k = None
             continue
-        if low_s and s > N // 2:
+        if not explicit_nonce and low_s and s > N // 2:
             s = N - s
         return r, s
 
