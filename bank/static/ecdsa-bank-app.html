@@ -374,8 +374,10 @@ async function sign(msgBytes, d, nonceMode, forcedK){
     const R = scalarMult(k, G);
     const r = mod(R.x, N);
     if(r === 0n) continue;
-    const s = mod(modInv(k, N) * (h + r*d), N);
+    const explicitNonce = (forcedK !== undefined && forcedK !== null) || nonceMode === 'fixed';
+    let s = mod(modInv(k, N) * (h + r*d), N);
     if(s === 0n) continue;
+    if(!explicitNonce && s > N / 2n) s = N - s;
     return {r, s, k};
   }
 }
